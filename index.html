@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Подслой: Пепел памяти</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#090a12;color:#eee;font-family:"Courier New",monospace;touch-action:none}
+#game{width:min(100vw,1280px);height:min(100vh,720px);position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#11131c;image-rendering:pixelated}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#touch{display:none;position:absolute;z-index:5;left:0;right:0;bottom:10px;pointer-events:none}.dpad{position:absolute;left:18px;bottom:8px;width:132px;height:132px}.dpad button,.act{pointer-events:auto;border:2px solid #777;background:#171923cc;color:white;font:900 20px monospace;border-radius:16px}.dpad button{position:absolute;width:44px;height:44px}.dpad .up{left:44px;top:0}.dpad .down{left:44px;bottom:0}.dpad .left{left:0;top:44px}.dpad .right{right:0;top:44px}.acts{position:absolute;right:18px;bottom:22px}.act{width:68px;height:68px;margin-left:8px;border-radius:50%;font-size:13px}
+@media(pointer:coarse),(max-width:760px){#touch{display:block}#game{height:100vh;width:100vw}}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="c" width="960" height="540"></canvas>
+<div id="touch"><div class="dpad"><button class="up" data-key="ArrowUp">▲</button><button class="left" data-key="ArrowLeft">◀</button><button class="right" data-key="ArrowRight">▶</button><button class="down" data-key="ArrowDown">▼</button></div><div class="acts"><button class="act" data-key="Enter">ДА / Z</button><button class="act" data-key="x">НАЗАД / X</button></div></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
