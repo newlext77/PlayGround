@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Urbania — City Builder</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#17191d;--panel:rgba(248,250,252,.96);--yellow:#ffd45b;--green:#35b66b}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;font-family:Inter,Arial,sans-serif;color:var(--ink);background:#bcd5dc}
+#game{position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(180deg,#8fb8cb 0%,#dce9df 58%,#86ae75 59%,#82a96e 100%)}
+#world{position:absolute;left:50%;top:50%;width:960px;height:620px;transform:translate(-50%,-48%) perspective(900px) rotateX(0deg);transform-origin:center}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+canvas.dragging{cursor:grabbing}
+.topbar{position:absolute;z-index:20;top:18px;left:50%;transform:translateX(-50%);height:58px;width:min(760px,calc(100% - 260px));border:1px solid rgba(255,255,255,.75);border-radius:16px;background:rgba(247,249,250,.92);box-shadow:0 8px 25px rgba(35,62,70,.16);display:flex;align-items:center;padding:8px 12px;gap:10px;backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;margin-right:auto}.logo{width:35px;height:35px;border-radius:10px;background:#242729;display:grid;place-items:center;color:#fff}.logo:after{content:"";width:14px;height:17px;background:var(--yellow);clip-path:polygon(0 35%,38% 35%,38% 0,100% 0,100% 100%,0 100%)}
+.stat{height:40px;display:flex;align-items:center;gap:7px;border-left:1px solid #dde2e3;padding:0 10px;font-size:13px}.stat strong{font-size:15px}.stat i{font-style:normal;width:24px;height:24px;border-radius:8px;display:grid;place-items:center}.money i{background:#dff3e7}.pop i{background:#e3edf9}.hap i{background:#fff1c7}
+.toolbar{position:absolute;z-index:20;left:18px;top:18px;width:68px;height:calc(100% - 36px);border:1px solid rgba(255,255,255,.8);border-radius:18px;background:rgba(247,249,250,.94);box-shadow:0 8px 26px rgba(35,62,70,.14);display:flex;flex-direction:column;align-items:center;padding:9px 7px;gap:7px}
+.tool{width:52px;height:52px;border:0;border-radius:13px;background:transparent;cursor:pointer;display:grid;place-items:center;font-size:24px;transition:.15s}.tool:hover{background:#edf1ef}.tool.active{background:#282b2d;color:#fff}.tool.danger:hover{background:#ffe1dc}.spacer{flex:1}
+.panel{position:absolute;z-index:22;right:18px;top:94px;width:238px;border:1px solid rgba(255,255,255,.8);border-radius:18px;background:var(--panel);box-shadow:0 10px 30px rgba(35,62,70,.16);padding:14px;transition:.25s}.panel.closed{transform:translateX(260px)}
+.panel h3{margin:2px 0 12px;font-size:15px}.category{display:flex;gap:6px;margin-bottom:10px}.category button{border:0;background:#edf1ef;border-radius:8px;padding:7px 9px;font-weight:800;font-size:11px;cursor:pointer}.category button.active{background:#25282a;color:#fff}
+.items{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.item{height:82px;border:1px solid #dfe4e3;border-radius:12px;background:#fff;cursor:pointer;padding:7px 5px;text-align:center;transition:.15s}.item:hover{transform:translateY(-2px);box-shadow:0 5px 12px rgba(45,70,70,.12)}.item.active{border:2px solid #3eaa71;background:#f2fbf6}.item .icon{height:44px;display:grid;place-items:center;font-size:34px}.item b{display:block;font-size:11px}.item small{font-size:9px;color:#788281}
+.sandbox{position:absolute;z-index:25;left:50%;bottom:18px;transform:translateX(-50%);height:56px;border-radius:16px;border:1px solid rgba(255,255,255,.8);background:rgba(247,249,250,.94);box-shadow:0 8px 24px rgba(35,62,70,.14);display:flex;align-items:center;padding:8px 10px;gap:8px}
+.speed{width:40px;height:40px;border:0;border-radius:11px;background:#edf1ef;cursor:pointer;font-size:16px}.speed.active{background:#ffd45b}.notice{position:absolute;z-index:30;left:50%;bottom:86px;transform:translate(-50%,20px);padding:10px 16px;border-radius:10px;background:#25282a;color:#fff;font-size:12px;opacity:0;transition:.25s}.notice.show{opacity:1;transform:translate(-50%,0)}
+.zoom{position:absolute;z-index:21;right:18px;bottom:18px;display:flex;flex-direction:column;gap:6px}.zoom button{width:42px;height:42px;border:1px solid rgba(255,255,255,.8);border-radius:12px;background:var(--panel);font-size:22px;cursor:pointer}
+@media(max-width:900px){.topbar{width:calc(100% - 190px)}.panel{width:210px}.brand span:last-child{display:none}.stat{padding:0 6px}.toolbar{width:58px}.tool{width:44px;height:44px}.world{}}
+</style></head>
+<body>
+<div id="game"><div id="world"><canvas id="canvas"></canvas></div>
+<div class="toolbar">
+<button class="tool active" data-tool="select" title="Выбрать">↖</button><button class="tool" data-tool="build" title="Строить">▦</button><button class="tool" data-tool="road" title="Дороги">🛣</button><button class="tool danger" data-tool="bulldoze" title="Снос">♻</button><button class="tool" id="panelBtn" title="Каталог">▥</button><div class="spacer"></div><button class="tool" id="saveBtn" title="Сохранить">▣</button><button class="tool" id="resetBtn" title="Новая карта">↻</button>
+</div>
+<div class="topbar"><div class="brand"><div class="logo"></div><span>Urbania</span></div><div class="stat money"><i>₵</i><div><small>Бюджет</small><br><strong id="money">25 000</strong></div></div><div class="stat pop"><i>♟</i><div><small>Население</small><br><strong id="population">1 240</strong></div></div><div class="stat hap"><i>☀</i><div><small>Счастье</small><br><strong id="happiness">92%</strong></div></div></div>
+<div class="panel" id="panel"><h3>Каталог построек</h3><div class="category"><button class="active" data-cat="housing">Жильё</button><button data-cat="work">Работа</button><button data-cat="city">Город</button></div><div class="items" id="items"></div></div>
+<div class="sandbox"><button class="speed active">Ⅰ</button><button class="speed">Ⅱ</button><button class="speed">Ⅲ</button><button class="speed" id="sandboxBtn">∞</button></div>
+<div class="notice" id="notice">Режим песочницы включён</div><div class="zoom"><button id="zin">＋</button><button id="zout">−</button></div>
+</div>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+let W=960,H=620,scale=1,offset={x:0,y:0},tool='select',selected='house',cat='housing',sandbox=false,drag=false,last=null;
+const mapSize=28,grid=26,water=new Set();
+for(let i=0;i<mapSize;i++) for(let j=0;j<mapSize;j++) if(i<3&&j<6)water.add(i+','+j);
+let cells={};
+const items={housing:[['house','Дом','₵ 800','🏠'],['apart','Квартиры','₵ 2 400','🏢'],['villa','Вилла','₵ 1 600','🏡']],work:[['shop','Магазин','₵ 1 200','🏪'],['office','Офис','₵ 3 000','🏬'],['factory','Фабрика','₵ 4 500','🏭']],city:[['park','Парк','₵ 600','🌳'],['school','Школа','₵ 3 500','🏫'],['road','Дорога','₵ 100','🛣']]};
+function resize(){canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}resize();
+function iso(x,y,z=0){return {x:W/2+(x-y)*grid/2*scale+offset.x,y:155+(x+y)*grid*.25*scale+z*scale+offset.y}}
+function poly(p,a,fill,stroke){ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x,p[i].y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function drawTile(x,y,kind){let p0=iso(x,y),p1=iso(x+1,y),p2=iso(x+1,y+1),p3=iso(x,y+1);let waterTile=water.has(x+','+y);poly([p0,p1,p2,p3],null,waterTile?'#72afbd':((x+y)%2?'#8bbd78':'#92c580'),'rgba(70,120,85,.12)');if(!waterTile&&kind)drawBuilding(x,y,kind)}
+function drawBuilding(x,y,kind){let c=iso(x+.5,y+.5,-8),h={house:28,apart:58,villa:34,shop:35,office:55,factory:48,school:42,park:18,road:0}[kind]||25;let rx=grid*.56*scale,ry=grid*.28*scale;
+if(kind==='road'){let p=iso(x,y),p1=iso(x+1,y),p2=iso(x+1,y+1),p3=iso(x,y+1);poly([p,p1,p2,p3],null,'#66717a','#dce0dc');let a=iso(x+.5,y+.5);ctx.strokeStyle='#e9e4c1';ctx.lineWidth=2*scale;ctx.setLineDash([6*scale,5*scale]);ctx.beginPath();ctx.moveTo(a.x-rx*.65,a.y);ctx.lineTo(a.x+rx*.65,a.y);ctx.stroke();ctx.setLineDash([]);return}
+if(kind==='park'){let a=iso(x+.5,y+.5,-12);ctx.fillStyle='#4d9650';ctx.beginPath();ctx.arc(a.x,a.y,14*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#704d38';ctx.fillRect(a.x-2*scale,a.y+7*scale,4*scale,9*scale);return}
+let bx=c.x,by=c.y-h*scale,base=iso(x+.5,y+.5,0);let top=iso(x+.5,y+.5,-h*scale);let leftX=bx-rx,rightX=bx+rx;poly([{x:leftX,y:base.y-h*.35*scale},{x:bx,y:base.y-h*.9*scale},{x:bx,y:base.y},{x:leftX,y:base.y-h*.35*scale}],null,kind==='villa'||kind==='house'?'#d9a866':'#728c9d');poly([{x:rightX,y:base.y-h*.35*scale},{x:bx,y:base.y-h*.9*scale},{x:bx,y:base.y},{x:rightX,y:base.y-h*.35*scale}],null,kind==='villa'||kind==='house'?'#be8e55':'#607d8d');
+if(kind==='factory') {ctx.fillStyle='#aeb8ad';ctx.fillRect(bx-12*scale,base.y-h*scale,7*scale,h*.7*scale);ctx.fillRect(bx+5*scale,base.y-h*.8*scale,7*scale,h*.5*scale)}
+ctx.fillStyle=kind==='shop'||kind==='school'?'#8dd0a1':'#718b95';ctx.fillRect(bx-rx*.55,base.y-h*.62*scale,rx*1.1,10*scale);
+ctx.fillStyle='#b8dce2';ctx.fillRect(bx-rx*.28,base.y-h*.48*scale,rx*.22,8*scale);ctx.fillRect(bx+rx*.05,base.y-h*.48*scale,rx*.22,8*scale);
+}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#79a66d';ctx.fillRect(0,0,W,H);for(let i=0;i<mapSize;i++)for(let j=0;j<mapSize;j++)drawTile(i,j,cells[i+','+j]);}
+function renderItems(){let el=document.getElementById('items');el.innerHTML='';items[cat].forEach(v=>{let b=document.createElement('button');b.className='item'+(selected===v[0]?' active':'');b.innerHTML=`<div class="icon">${v[3]}</div><b>${v[1]}</b><small>${sandbox?'Gratis':v[2]}</small>`;b.onclick=()=>{selected=v[0];tool=v[0]==='road'?'road':'build';document.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));document.querySelector('[data-tool="build"]').classList.add('active');renderItems()};el.appendChild(b)})}
+function screenToCell(e){let r=canvas.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width,sy=(e.clientY-r.top)*H/r.height;let dx=(sx-W/2-offset.x)/(grid/2*scale),dy=(sy-155-offset.y)/(grid*.25*scale);let x=Math.floor((dx+dy)/2),y=Math.floor((dy-dx)/2);return{x,y}}
+canvas.addEventListener('pointerdown',e=>{drag=true;last={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);canvas.classList.add('dragging')});
+canvas.addEventListener('pointermove',e=>{if(drag){offset.x+=e.clientX-last.x;offset.y+=e.clientY-last.y;last={x:e.clientX,y:e.clientY};draw()}});
+canvas.addEventListener('pointerup',e=>{if(drag&&Math.abs(e.clientX-last.x)<4&&Math.abs(e.clientY-last.y)<4){let c=screenToCell(e);if(c.x>=0&&c.x<mapSize&&c.y>=0&&c.y<mapSize&&!water.has(c.x+','+c.y)){let k=c.x+','+c.y;if(tool==='bulldoze')delete cells[k];else if(tool==='build'||tool==='road')cells[k]=tool==='road'?'road':selected}}drag=false;canvas.classList.remove('dragging');updateStats();draw()});
+function updateStats(){let n=Object.values(cells).length;document.getElementById('population').textContent=(1240+n*(sandbox?18:13)).toLocaleString('ru-RU');document.getElementById('happiness').textContent=Math.min(99,92+Math.floor(n/25))+'%' }
+document.querySelectorAll('.tool[data-tool]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));b.classList.add('active');tool=b.dataset.tool});
+document.querySelectorAll('.category button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.category button').forEach(x=>x.classList.remove('active'));b.classList.add('active');cat=b.dataset.cat;renderItems()});
+document.getElementById('panelBtn').onclick=()=>document.getElementById('panel').classList.toggle('closed');
+document.getElementById('sandboxBtn').onclick=()=>{sandbox=!sandbox;document.getElementById('sandboxBtn').classList.toggle('active',sandbox);document.getElementById('money').textContent=sandbox?'∞':'25 000';let n=document.getElementById('notice');n.textContent=sandbox?'Режим песочницы включён':'Песочница выключена';n.classList.add('show');setTimeout(()=>n.classList.remove('show'),1800);renderItems()};
+document.querySelectorAll('.speed').forEach(b=>b.onclick=()=>{if(b.id==='sandboxBtn')return;document.querySelectorAll('.speed').forEach(x=>x.classList.remove('active'));b.classList.add('active')});
+document.getElementById('zin').onclick=()=>{scale=Math.min(1.5,scale+.1);draw()};document.getElementById('zout').onclick=()=>{scale=Math.max(.65,scale-.1);draw()};
+document.getElementById('resetBtn').onclick=()=>{cells={};draw();updateStats()};document.getElementById('saveBtn').onclick=()=>{localStorage.setItem('urbania',JSON.stringify(cells));let n=document.getElementById('notice');n.textContent='Карта сохранена';n.classList.add('show');setTimeout(()=>n.classList.remove('show'),1400)};
+let saved=localStorage.getItem('urbania');if(saved)try{cells=JSON.parse(saved)}catch(e){}renderItems();draw();
+</script></body></html>
